@@ -23,10 +23,39 @@ command -v python3 >/dev/null 2>&1 || fail "Python 3 was not found on this Mac."
 [ -f "$CONVERTER" ] || fail "The pairing converter is missing from tools/."
 
 if [ -z "$DEVICE_ID" ]; then
-    DEVICE_ID="$(xcrun devicectl list devices 2>/dev/null | awk '/physical/ && /connected/ {print $3; exit}')"
+    DEVICE_LIST="$TEMP_DIR/devices.json"
+    if xcrun devicectl list devices --json-output "$DEVICE_LIST" >/dev/null 2>&1 && [ -s "$DEVICE_LIST" ]; then
+        DEVICE_ID="$(python3 - "$DEVICE_LIST" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as device_file:
+    payload = json.load(device_file)
+
+devices = payload.get("result", {}).get("devices", [])
+physical = []
+for device in devices:
+    properties = device.get("properties", {})
+    hardware = properties.get("hardware", {})
+    connection = properties.get("connection", {})
+    # Keep compatibility with Xcode versions that still include the older fields.
+    hardware = hardware or device.get("hardwareProperties", {})
+    connection = connection or device.get("connectionProperties", {})
+    if hardware.get("reality") != "physical":
+        continue
+    state = connection.get("state") or connection.get("tunnelState") or ""
+    if state in {"connected", "available"}:
+        physical.append(device.get("identifier", ""))
+
+physical = [identifier for identifier in physical if identifier]
+if len(physical) == 1:
+    print(physical[0])
+PY
+)"
+    fi
 fi
 
-[ -n "$DEVICE_ID" ] || fail "No connected physical iPhone was found. Plug in and unlock the iPhone, then tap Trust if prompted."
+[ -n "$DEVICE_ID" ] || fail "No available physical iPhone was found. Plug it into this Mac, unlock it, and tap Trust if asked. Then try again."
 
 say_line "Found iPhone: $DEVICE_ID"
 
