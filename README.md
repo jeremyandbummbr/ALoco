@@ -26,7 +26,7 @@ Open the ZIP file and open to "TLocation.Xcodeproj" and open it. Press trust and
 
 
 
-⚠️ I know this looks like a lot but trust, with 0 coding skills you'll be fine just follow how I do this. ⚠️
+**⚠️I know this looks like a lot but trust, with 0 coding skills you'll be fine just follow how I do this.⚠️**
 
 
 
