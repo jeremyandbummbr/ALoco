@@ -5,52 +5,34 @@
 ![platform](https://img.shields.io/badge/platform-iPhone-lightgrey)
 ![status](https://img.shields.io/badge/status-prototype-orange)
 
-🇬🇧 English
+
+> ⚠️ **Connection note:** ALoco NEEDS LocalDevVPN, **Wi-Fi,** and the pairing file to simulate your location. After it is connected, you may turn off the Wifi and use as you please. Please also keep the VPN on. 
 
 ---
-
-## 🇬🇧 English
-
-ALoco is a clean iPhone location tool for setting one location or simulating a drive along a route.
-
-It has a simple Apple-style interface: connect the device, search for a place, choose Point Teleport or Route Playback, then start. ALoco can keep the simulated location active after the Mac is disconnected, and in testing an already-running drive continued after Wi-Fi was turned off and the phone moved on 5G.
-
-> ⚠️ **Connection note:** ALoco currently needs LocalDevVPN, Wi-Fi, and a valid pairing file to start a new session. Once a drive is already running, it may continue after Wi-Fi is turned off. In our test, starting a brand-new drive on 5G alone failed with error 3.
-
----
-
-## 📱 Super Simple iPhone Setup
-
-ALoco is not on the App Store yet, so the first install uses Xcode on a Mac. After it is installed, the app runs on the iPhone.
 
 ### What You Need
 
 - A Mac with Xcode installed.
-- An iPhone plugged into the Mac.
-- The iPhone unlocked.
-- Developer Mode turned on.
-- LocalDevVPN installed on the iPhone.
-- Wi-Fi on when starting a new location session.
+- Plugged iPhone (and trusted)
+- Developer Mode turned on - (Privacy, scroll to bottom, developer mode)
+- LocalDevVPN (app on the appstore)
+- Wi-Fi on and ready
 
 ### Step 1: Download ALoco
 
 On the GitHub page, press the green **Code** button, then press **Download ZIP**.
 
-Open the ZIP file. Then open the ALoco folder.
+Open the ZIP file and open to "TLocation.Xcodeproj" and open it. Press trust and open and then open it. Xcode will open the project.
 
-### Step 2: Open In Xcode
 
-Double-click:
 
-```text
-TLocation.xcodeproj
-```
+⚠️ I know this looks like a lot but trust, with 0 coding skills you'll be fine just follow how I do this. ⚠️
 
-Xcode will open the project.
+
 
 ### Step 3: Pick Your iPhone
 
-At the top of Xcode, choose your iPhone as the device.
+Full screen, and in the middle top you will see Tlocation. On the right will be choosing a phone and with you already having your phone plugged in choose your iPhone as the device.
 
 If Xcode asks you to sign in, sign in with your Apple Account.
 
@@ -58,45 +40,34 @@ If Xcode asks you to sign in, sign in with your Apple Account.
 
 In Xcode:
 
-1. Click the blue project icon.
-2. Click **TLocation**.
-3. Click **Signing & Capabilities**.
-4. Pick your Apple Development Team.
-5. Click **ALOCOActivity** and pick the same team.
+1. On the left you'll see a list of things. Press the first one "**TLocation**."
+3. Click **Signing & Capabilities** in the middle.
+4. Look at first section, press team, and choose your Apple Development Team. ⚠️ Sometimes if you install a few times it will say failed because it already is registered. If you haven't, this issue won't happen, but if it does, press Bundle Identifier and change it from local.aloco.prototype to local.(yourname).
+prototype
+6. Click **ALOCOActivity** in the targets section and then ALOCOActivity. Same issue, do local.aloco.prototype.activity and make it local.name.prototype.activity
 
-If Xcode says the app name is already used, change `local.aloco.prototype` to something unique like:
-
-```text
-com.yourname.aloco
-```
 
 ### Step 5: Install The App
 
-Press the big **Run** button in Xcode.
+Look at the left of The top and you'll see the run button and press it. 
 
 If the iPhone asks whether to trust the computer, tap **Trust**.
 
-If the iPhone blocks ALoco, open this on the iPhone:
+When the iPhone blocks ALoco, open this on the iPhone:
 
 ```text
 Settings → General → VPN & Device Management
 ```
 
-Tap your developer profile, then tap **Trust**.
+Tap your developer profile (it will say Jeremy.steinhart@icloud.com), then tap **Trust**.
 
-### Step 6: Add The Pairing File The Easy Way
+### Step 6: Add The Pairing File.
 
-Keep the iPhone plugged in and unlocked.
+Go scroll up on this GitHub and go to releases and go to tags where "v1.0.0" pops up. Download the dmg (first option) and then press it. ⚠️ ITS GOING TO NOT BE ABLE TO WORK BECAUSE ITS NOT TRUSTED, SO GO TO PRIVACY AND SECURITY ON YOUR SETTINGS, SCROLL TO BOTTOM, THEN PRESS "OPEN ANYWAY" ⚠️
 
-In the ALoco folder, open the `tools` folder.
+When you're at this step, please already have Aloco downloaded. Press on the app and press continue, where the tab that says "Lets connect your phone" will be there. 
 
-Double-click:
-
-```text
-ALoco Pairing Setup.command
-```
-
-Wait until it says **Done**.
+When thats done, press "Install ALoco" button and just wait. 
 
 That is it. The pairing file is added to ALoco automatically. You do not need to copy commands, rename files, or import anything by hand.
 
@@ -107,11 +78,8 @@ On the iPhone:
 1. Open **LocalDevVPN**.
 2. Make sure it says connected.
 3. Open **ALoco**.
-4. Tap **Connect**.
+4. OFFICAL!!!!!!!!!!!!!!!!
 
-When ALoco connects, you can use Point Teleport or Route Playback.
-
----
 
 ## 🧭 How To Use
 
@@ -131,7 +99,7 @@ Point Teleport sets one exact location.
 3. Check the pin.
 4. Tap **Simulate Location**.
 5. Open Maps, Find My, Snapchat, or another location app to confirm.
-6. Tap **Stop** when finished.
+6. Tap **Stop** when finished. ⚠️**NOTE: ITS A LITTLE BIT GLITCHY ON COMING BACK TO ITS ORIGINAL LOCATION, SO JUST WAIT MAX A MINUTE**⚠️
 
 ### Route Playback
 
