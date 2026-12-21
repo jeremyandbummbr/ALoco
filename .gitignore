@@ -112,3 +112,12 @@ iOSInjectionProject/
 docs/
 .superpowers/
 TutorialVideo/
+
+# Device-specific credentials and local configuration
+*pairing*.plist
+remote_*.plist
+*.mobiledevicepair*
+*.conf
+.env*
+__pycache__/
+Setup.alocosealed

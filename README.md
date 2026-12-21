@@ -1,203 +1,43 @@
-# <img src="assets/tlocation-icon.png" width="48" alt="ALoco app icon"> ALoco
+# ALoco 2
 
-![maintained](https://img.shields.io/badge/maintained-yes-44cc11)
-![license](https://img.shields.io/badge/License-AGPL--3.0-blue)
-![platform](https://img.shields.io/badge/platform-iPhone-lightgrey)
-![status](https://img.shields.io/badge/status-prototype-orange)
+<img src="ALoco2/Assets.xcassets/Owl.imageset/Mark.png" width="96" alt="Mint owl map pin">
 
+A new native iPhone location simulator for development and testing. Pick a pin, move it, or follow a road route. Use **Restore GPS** when finished. This branch keeps the original project for reference. Open **ALoco2.xcodeproj** for the new app.
 
-> ⚠️ **Connection note:** ALoco NEEDS LocalDevVPN, **Wi-Fi,** and the pairing file to simulate your location. After it is connected, you may turn off the Wifi and use as you please. Please also keep the VPN on. 
+[Download this branch](https://github.com/jeremyandbummbr/ALoco/archive/refs/heads/aloco-2.zip) · [Setup and troubleshooting](NightTools/Guide.md) · [License](LICENSE)
 
----
+## If the app is already on your phone
 
-### What You Need
+1. Open **ALoco 2** and tap the owl at the top right.
+2. If **Pairing saved** appears, skip importing. If the VPN is off, use **Connect VPN**. Check that Clash Mi shows **ALoco.yaml** and **Connected**, then return.
+3. Tap **Test connection**. Allow local network access if you want ALoco to find the phone’s developer service. Wait for **Location service ready**.
+4. Tap **Done**, tap a spot on the map and press **Set location**. Open Maps to verify. Tap a different spot and press **Move here** to switch.
+5. Tap **Restore GPS** before switching off the VPN. Verify the result in Maps.
 
-- A Mac with Xcode installed.
-- Plugged iPhone (and trusted)
-- Developer Mode turned on - (Privacy, scroll to bottom, developer mode)
-- LocalDevVPN (app on the appstore)
-- Wi-Fi on and ready
+## First install
 
-### Step 1: Download ALoco
+You need a Mac with an Xcode release that supports your phone, an Apple account, an iPhone running iOS 26 or later, and a data cable. Start on Wi-Fi. The app does not require a subscription. The VPN helper is a separate app. Cellular-only startup, screen lock and background persistence need testing on each device.
 
-On the GitHub page, press the green **Code** button, then press **Download ZIP**.
+1. Download and unzip the whole branch. Keep the **TLocation/idevice** folder beside the new project. It supplies the native library.
+2. Plug in and unlock the phone. Trust this Mac, enable Developer Mode and complete the restart if requested. Open **ALoco2.xcodeproj**.
+3. Select **ALoco2 → Signing & Capabilities**, enable automatic signing, select your team and use a unique bundle identifier. Keep the same identifier when updating. This version has one app target.
+4. Choose your physical iPhone at the top of Xcode and press **⌘R**. Wait for Xcode to finish preparing it. If iOS blocks launch, open **Settings → General → VPN & Device Management**, verify the developer identity is yours and trust it. Run again.
+5. In ALoco, tap the owl. Install [Clash Mi](https://apps.apple.com/app/clash-mi/id6744321968), open it once and return to ALoco. Tap **Add ALoco profile**. Save with the checkmark, select **ALoco.yaml** and turn it on. Review the iOS VPN prompt before approving.
+6. Use **Import from Files** with this device’s RP pairing record, or use the Mac helper described in the [guide](NightTools/Guide.md). The initial pairing is separate from signing the app.
+7. Test the connection and follow the steps above. The map and route previews work before the phone is paired.
 
-Open the ZIP file and open to "TLocation.Xcodeproj" and open it. Press trust and open and then open it. Xcode will open the project.
+## Map controls
 
+- Search a name or paste two decimal numbers such as `47.6205, -122.3493`. Tap the result. A star saves the pin locally. Open search with an empty query to see favorites.
+- For a drive, tap a starting point, **Route**, a destination, then **Preview route**. Set the speed, press **Start drive**, and pause or resume as needed. The session holds the destination after arrival until restored.
+- The globe toggles satellite view. The owl opens connection settings and diagnostics.
+- **Continue in background** is optional. With permission it runs location updates during an active session, which uses more battery. iOS may still suspend the app.
+- Other apps can see a simulated location and may identify it as simulated. Avoid using this during navigation or when someone needs your actual location.
 
+## How it works
 
-**⚠️I know this looks like a lot but trust, with 0 coding skills you'll be fine just follow how I do this.⚠️**
+ALoco 2 uses its own SwiftUI interface, a single serial owner for the developer tunnel and location service, a local Bonjour lookup for the pairing port, and a Keychain record restricted to this device. A failed connection check does not automatically trigger a disk-image mount or overwrite pairing.
 
+The lab build targets an actual iPhone. The simulator offers map exploration only. Running the app successfully and saving a pairing record do not prove that the developer service accepted it. No claim of unattended signing renewal or permanent location changes is made.
 
-
-### Step 3: Pick Your iPhone
-
-Full screen, and in the middle top you will see Tlocation. On the right will be choosing a phone and with you already having your phone plugged in choose your iPhone as the device.
-
-If Xcode asks you to sign in, sign in with your Apple Account.
-
-### Step 4: Add Your Apple Team
-
-In Xcode:
-
-1. On the left you'll see a list of things. Press the first one "**TLocation**."
-3. Click **Signing & Capabilities** in the middle.
-4. Look at first section, press team, and choose your Apple Development Team. ⚠️ Sometimes if you install a few times it will say failed because it already is registered. If you haven't, this issue won't happen, but if it does, press Bundle Identifier and change it from local.aloco.prototype to local.(yourname).
-prototype
-6. Click **ALOCOActivity** in the targets section and then ALOCOActivity. Same issue, do local.aloco.prototype.activity and make it local.name.prototype.activity
-
-
-### Step 5: Install The App
-
-Look at the left of The top and you'll see the run button and press it. 
-
-If the iPhone asks whether to trust the computer, tap **Trust**.
-
-When the iPhone blocks ALoco, open this on the iPhone:
-
-```text
-Settings → General → VPN & Device Management
-```
-
-Tap your developer profile (it will say Jeremy.steinhart@icloud.com), then tap **Trust**.
-
-### Step 6: Add The Pairing File.
-
-Go scroll up on this GitHub and go to releases and go to tags where "v1.0.0" pops up. Download the dmg (first option) and then press it. ⚠️ ITS GOING TO NOT BE ABLE TO WORK BECAUSE ITS NOT TRUSTED, SO GO TO PRIVACY AND SECURITY ON YOUR SETTINGS, SCROLL TO BOTTOM, THEN PRESS "OPEN ANYWAY" ⚠️
-
-When you're at this step, please already have Aloco downloaded. Press on the app and press continue, where the tab that says "Lets connect your phone" will be there. 
-
-When thats done, press "Install ALoco" button and just wait. 
-
-That is it. The pairing file is added to ALoco automatically. You do not need to copy commands, rename files, or import anything by hand.
-
-### Step 7: Connect
-
-On the iPhone:
-
-1. Open **LocalDevVPN**.
-2. Make sure it says connected.
-3. Open **ALoco**.
-4. OFFICAL!!!!!!!!!!!!!!!!
-
-
-## 🧭 How To Use
-
-### Connect
-
-1. Join Wi-Fi on the iPhone.
-2. Open LocalDevVPN and confirm it is connected.
-3. Open ALoco.
-4. Tap **Connect**.
-
-### Point Teleport
-
-Point Teleport sets one exact location.
-
-1. Open **Point** mode.
-2. Search for a place, tap the map, or enter coordinates.
-3. Check the pin.
-4. Tap **Simulate Location**.
-5. Open Maps, Find My, Snapchat, or another location app to confirm.
-6. Tap **Stop** when finished. ⚠️**NOTE: ITS A LITTLE BIT GLITCHY ON COMING BACK TO ITS ORIGINAL LOCATION, SO JUST WAIT MAX A MINUTE**⚠️
-
-### Route Playback
-
-Route Playback makes the location move along a driving route.
-
-1. Open **Routes** mode.
-2. Enter a start location.
-3. Enter a destination.
-4. Add stops if needed.
-5. Choose automatic speed or set a custom speed.
-6. Tap **Start Drive**.
-7. Watch elapsed time, miles driven, speed, and ETA.
-8. Wait for **Done** or tap **Stop**.
-
-When the drive finishes, ALoco keeps the simulated location at the destination until you press Stop.
-
----
-
-## ✨ Features
-
-- 📍 **Point Teleport:** set one fixed location from search, map tap, or coordinates.
-- 🚗 **Route Playback:** simulate a drive along Apple Maps directions.
-- 🧩 **Multi-Stop Routes:** move through more than two places in one drive.
-- ⚡ **Speed Controls:** use route-estimated speed or set a custom speed.
-- 🗺️ **Address Suggestions:** search suggestions while typing locations.
-- 📊 **Live Trip Stats:** elapsed time, distance, speed, ETA, and destination.
-- 🔔 **Drive Done Notification:** local alert when the route finishes.
-- 📱 **Lock Screen Activity:** Live Activity for active location and drive status.
-- 🎨 **Apple-Inspired UI:** clean map-first design with liquid-glass style panels.
-- 🔒 **Local Device Flow:** pairing and location actions stay local to your setup.
-
----
-
-## 🛠️ Troubleshooting
-
-### Could Not Simulate Location, Error 3
-
-Try this:
-
-1. Turn Wi-Fi on.
-2. Reconnect LocalDevVPN.
-3. Wake and unlock the iPhone.
-4. Reopen ALoco.
-5. Tap **Connect** again.
-
-### Address Search Is Empty
-
-Search and route planning use Apple's MapKit services. The iPhone needs internet access for suggestions and directions.
-
-### The App Expired
-
-Personal Apple development builds expire. Reinstall ALoco from Xcode to refresh signing.
-
----
-
-## 💻 Mac Preview
-
-ALoco also includes an early native Mac preview in [Mac](Mac). It shows the laptop version of the liquid-glass ALoco interface, including Point and Routes modes.
-
-The Mac preview is visual only. It does not connect to an iPhone or change iPhone location yet.
-
----
-
-## 🧪 Development
-
-Requirements:
-
-- macOS with full Xcode installed.
-- iOS platform support in Xcode.
-- A physical iPhone for the main app.
-
-Compile without signing:
-
-```sh
-bash build-unsigned.sh
-```
-
-Build the Mac preview:
-
-```sh
-cd Mac
-zsh build-mac.sh
-```
-
-The bundled `idevice` static library targets physical iOS devices. Do not assume the main iPhone app links for the simulator.
-
----
-
-## ⚖️ Legal And License
-
-ALoco is licensed under **AGPL-3.0** because it is based on AGPL-licensed upstream work.
-
-Upstream projects:
-
-- [TLocation](https://github.com/truongkma/t-location)
-- [StikDebug](https://github.com/StikDebug/StikDebug)
-- [`idevice`](https://github.com/jkcoxson/idevice)
-
-LocalDevVPN is separate and is not embedded in this project.
-
-Use ALoco responsibly. Do not use it to mislead people, bypass consent, violate another app's terms, or create unsafe situations.
+Based on the existing ALoco repository and its bundled [idevice](https://github.com/jkcoxson/idevice) library. Thanks to [TLocation](https://github.com/truongkma/t-location) and [StikDebug](https://github.com/StikDebug/StikDebug) for the original project and loopback research. The [pinned configuration](https://github.com/StikDebug/StikDebug/blob/a70698fb4d720c8dfcbe98b444e28ebfb8fe2b36/loopback.yaml) is provided by StikDebug. ALoco is independent of Vanish, Apple and Clash Mi.
