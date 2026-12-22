@@ -49,7 +49,7 @@ Press ⌘R. Check for **Pairing saved**. Remove only the generated Setup.alocose
 
 ALoco hands off VPN control to Clash Mi. The profile is pinned to a reviewed Git revision. It names 10.7.0.1 for loopback and uses direct routing without a remote proxy server. Like other VPN apps, the helper has network privileges. Review its permissions and disable it when finished. Avoid another active VPN or a competing developer session.
 
-The local service may use a different port after an iOS update or restart. **Advanced** shows the endpoint of the last attempt. Automatic mode checks only the local Bonjour service for up to 2.5 seconds, then falls back to 49152. A manual port overrides that choice. Use a known port for your own device, then clear it to return to automatic mode. There is no port sweep.
+The local service may use a different port after an iOS update or restart. **Advanced** shows the endpoint of the last attempt. Automatic mode checks Bonjour for up to 4.5 seconds and accepts only loopback or an address belonging to this phone, then falls back to 49152. A manual port overrides that choice. Use a known port for your own device, then clear it to return to automatic mode. There is no port sweep.
 
 - **Local Network denied** — In Settings, find ALoco 2 and enable Local Network if you want discovery. Check the Clash Mi profile, then run the connection test.
 - **Refused / error 61** — The endpoint rejected a connection. Confirm Clash Mi says Connected and ALoco.yaml is selected. Reconnect it, return to ALoco, choose automatic port and retry on Wi-Fi. Rebooting can change the advertised port.
@@ -80,3 +80,17 @@ xcodebuild -project ALoco2.xcodeproj -scheme ALoco2 -destination 'generic/platfo
 ```
 
 These checks cover device matching, ambiguous-device rejection, synthetic record conversion, coordinate validation, route interpolation, antimeridian crossing and error messages. A signed physical device is required to verify the developer service.
+
+
+## Live map and flyover
+
+Allow location while using ALoco. The map starts on the position iOS reports, including a simulated position if one is already in effect. Tap the arrow to recenter after exploring. The arrow opens Settings if location permission was denied. A search or favorite flies to a preview pin. Only **Set location** or **Move here** asks iOS to change position. The landing rings signal that the service accepted the request. Verify in Maps. Reduce Motion skips the animated flight. Use **Restore GPS** before leaving a session.
+
+## Connection reset by peer (54)
+
+1. Turn on Local Network for ALoco 2 in iPhone Settings. Open Clash Mi and verify that ALoco.yaml is connected. Return to ALoco and tap **Test connection**. Testing leaves GPS unchanged.
+2. If the error persists, tap **Refresh pairing with Mac** on the error sheet. Keep the app open and the VPN connected. Unlock your phone and connect by USB. The Mac must already be trusted.
+3. From the repository root, run `bash NightTools/Refresh.command`. It uses the ALoco Installer Python environment if present or the current python3. It requires pymobiledevice3 with the lockdown remotepairing command. For a custom bundle ID, use `ALoco_BUNDLE_ID=your.bundle.id bash NightTools/Refresh.command`.
+4. Enter the number beside the correct model and device ID suffix. The helper checks that ALoco has published a setup code, then uses the selected device's USB pairing service. It requests pairing if validation fails and reuses a valid Mac record. It does not delete the existing record to force a reset. The Mac record may be updated.
+5. Tap **Check transfer**. ALoco tests the candidate against the location service before replacing a saved Keychain record. A failure preserves the previous app record. If the app closed, reopen the error sheet and prepare the refresh again. If USB copy fails, check the selected device, trust, app bundle ID and the setup code step. An idevice RP file can also be selected in Advanced → Replace pairing file.
+6. A reset alone does not prove that the record is wrong. If a verified pairing still fails, keep your record and use the Mac fallback while diagnosing the tunnel. Do not share private pairing files.
