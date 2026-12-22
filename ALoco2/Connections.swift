@@ -24,6 +24,9 @@ struct Connections: View {
                     }
                     if let error = pilot.failure {
                         Text(error).font(.callout).foregroundStyle(.orange).textSelection(.enabled)
+                        Button("Open iPhone settings",systemImage:"gear") {
+                            if let url = URL(string:UIApplication.openSettingsURLString) { open(url) }
+                        }
                     }
                     if pilot.pendingRestore {
                         Button("Restore GPS",role:.destructive) { Task { await pilot.restore() } }
@@ -55,6 +58,18 @@ struct Connections: View {
                     }.disabled(!pilot.paired || locked || !valid)
                 } header: { Text("Connection") } footer: {
                     Text("After connecting, return to ALoco. Your pin stays selected.")
+                }
+                if pilot.paired && (pilot.failure != nil || !pilot.setupCode.isEmpty) {
+                    Section {
+                        if pilot.setupCode.isEmpty {
+                            Button("Refresh pairing with Mac",systemImage:"arrow.triangle.2.circlepath") {
+                                pilot.prepareRefresh()
+                            }.disabled(locked)
+                        } else {
+                            Text("Connect this iPhone by USB and run NightTools/Refresh.command on your Mac. Keep the VPN on. A replacement must pass the connection test before it can be saved.").font(.footnote)
+                            Button("Check transfer") { Task { await pilot.receive() } }.disabled(locked)
+                        }
+                    }
                 }
                 Section("First time only") {
                     Link("1   Get Clash Mi",destination:store)

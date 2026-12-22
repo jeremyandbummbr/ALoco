@@ -67,8 +67,12 @@ actor LinkEngine {
     func accept(_ data: Data) throws {
         let parsed = try parse(data)
         rp_pairing_file_free(parsed)
-        try Vault.store(data)
         close()
+        if Vault.load() != nil {
+            defer { close() }
+            try open(replacement:data)
+        }
+        try Vault.store(data)
     }
     func close() {
         if let location { location_simulation_free(location) }
@@ -78,8 +82,8 @@ actor LinkEngine {
         if let adapter { adapter_free(adapter) }
         location = nil; server = nil; handshake = nil; adapter = nil
     }
-    private func open() throws {
-        guard let data = Vault.load() else { throw LinkError("Pairing","Import a record for this iPhone first.") }
+    private func open(replacement: Data? = nil) throws {
+        guard let data = replacement ?? Vault.load() else { throw LinkError("Pairing","Import a record for this iPhone first.") }
         let pair = try parse(data)
         defer { rp_pairing_file_free(pair) }
         var addr = sockaddr_in()
@@ -87,6 +91,10 @@ actor LinkEngine {
         addr.sin_family = sa_family_t(AF_INET)
         let manual = UInt16(UserDefaults.standard.string(forKey:"port") ?? "") ?? 0
         let local = manual == 0 ? flight_local_port() : 0
+        if manual == 0 && local == 0 && errno == EACCES {
+            endpoint = "Bonjour · access denied"
+            throw LinkError("Local Network","Open iPhone settings, turn on Local Network for ALoco 2 and retry. Your pairing stays saved.")
+        }
         let port: UInt16 = manual > 0 ? manual : (local > 0 ? local : 49152)
         let source = manual > 0 ? "Manual" : (local > 0 ? "Bonjour" : "Fallback")
         endpoint = "\(source) · 10.7.0.1:\(port)"
@@ -96,6 +104,11 @@ actor LinkEngine {
             address.withMemoryRebound(to:sockaddr.self,capacity:1) {
                 tunnel_create_rppairing($0, socklen_t(MemoryLayout<sockaddr_in>.size), "ALoco2", pair, nil, nil, &adapter, &handshake)
             }
+        }
+        if let error, let message = error.pointee.message,
+           String(cString:message).lowercased().contains("reset by peer") {
+            idevice_error_free(error)
+            throw LinkError("Local tunnel","iOS closed the connection (54). Confirm ALoco.yaml is connected. If it is, use Refresh pairing with Mac below. " + endpoint)
         }
         try check(error,"Local tunnel")
         guard adapter != nil, handshake != nil else { throw LinkError("Tunnel","Incomplete handshake.") }

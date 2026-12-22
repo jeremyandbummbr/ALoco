@@ -31,6 +31,9 @@ struct Deck: View {
     var body: some View {
         ZStack {
             globe.ignoresSafeArea()
+            if !reduce, let trip = pilot.flight {
+                Flyover().id(trip.id).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
+            }
             VStack(spacing:12) {
                 header
                 Spacer()
@@ -51,7 +54,7 @@ struct Deck: View {
         .sheet(isPresented:$setup) {
             Connections(pilot:pilot).presentationDragIndicator(.visible)
         }
-        .task { await pilot.receive() }
+        .task { if pilot.permission == .notDetermined { pilot.locate() }; await pilot.receive() }
         .onChange(of:phase) { _,value in
             if value == .active { Task { await pilot.receive() } }
         }
@@ -64,16 +67,20 @@ struct Deck: View {
     private var globe: some View {
         MapReader { reader in
             Map(position:$pilot.camera,interactionModes:[.pan,.zoom,.rotate]) {
+                if pilot.canLocate { UserAnnotation() }
                 if let route = pilot.track {
                     MapPolyline(coordinates:route.points).stroke(Color.lagoon,style:StrokeStyle(lineWidth:6,lineCap:.round,lineJoin:.round))
                 }
                 if let start = pilot.start { Marker("Start",coordinate:start.coordinate).tint(.indigo) }
                 if let p = pilot.active {
-                    Annotation("Live",coordinate:p.coordinate) {
+                    Annotation("Simulation target",coordinate:p.coordinate) {
                         ZStack {
                             Circle().stroke(Color.lagoon,lineWidth:2).frame(width:48,height:48)
                                 .scaleEffect(pulse ? 1.65 : 0.6).opacity(pulse ? 0 : 1)
-                            Circle().fill(Color.lagoon).frame(width:22,height:22).overlay(Circle().stroke(.white,lineWidth:3))
+                            Owl(size:38)
+                            if !reduce, let token = pilot.arrival {
+                                Landing().id(token)
+                            }
                         }
                     }.annotationTitles(.hidden)
                 }
@@ -89,6 +96,25 @@ struct Deck: View {
             }
             .mapStyle(satellite ? .hybrid(elevation:.realistic) : .standard(elevation:.realistic,emphasis:.muted))
             .mapControls { }
+            .mapCameraKeyframeAnimator(trigger:pilot.flight?.id) { current in
+                let destination = pilot.flight?.coordinate ?? current.centerCoordinate
+                let gap = CLLocation(latitude:destination.latitude,longitude:destination.longitude)
+                    .distance(from:CLLocation(latitude:current.centerCoordinate.latitude,longitude:current.centerCoordinate.longitude))
+                let high = min(18_000_000, max(1800, current.distance * 1.15, gap * 1.25))
+                let duration = min(2.5, 0.85 + log1p(gap / 1500) * 0.21)
+                KeyframeTrack(\MapCamera.centerCoordinate) {
+                    CubicKeyframe(destination,duration:duration * 0.84)
+                    LinearKeyframe(destination,duration:duration * 0.16)
+                }
+                KeyframeTrack(\MapCamera.distance) {
+                    CubicKeyframe(high,duration:duration * 0.42)
+                    CubicKeyframe(1500,duration:duration * 0.58)
+                }
+                KeyframeTrack(\MapCamera.pitch) {
+                    CubicKeyframe(0,duration:duration * 0.42)
+                    CubicKeyframe(32,duration:duration * 0.58)
+                }
+            }
             .onTapGesture { pixel in
                 guard pilot.track == nil, let c = reader.convert(pixel,from:.local) else { return }
                 withAnimation(motion) { pilot.focus(Place("Dropped pin",c),move:false) }
@@ -133,6 +159,10 @@ struct Deck: View {
                     }.font(.subheadline.weight(.medium))
                 }
                 if pilot.start != nil && pilot.active == nil { Button("Cancel"){ pilot.cancelRoute() } }
+                Button { withAnimation(motion) { pilot.locate() } } label: {
+                    Image(systemName:pilot.canLocate ? "location.fill" : "location.slash")
+                        .frame(width:40,height:40)
+                }.accessibilityLabel(pilot.canLocate ? "Center on my location" : "Enable location in Settings")
                 Button { satellite.toggle() } label: {
                     Image(systemName:satellite ? "map" : "globe.americas.fill").frame(width:36,height:32)
                 }.accessibilityLabel("Switch map style")
@@ -150,7 +180,7 @@ struct Deck: View {
                     }.accessibilityLabel(pilot.favorite(p) ? "Remove favorite" : "Save favorite")
                 }
             } else {
-                Text(pilot.start == nil ? "Tap the map to drop a pin" : "Choose your destination")
+                Text(pilot.start == nil ? (pilot.canLocate ? "Tap the map to drop a pin" : "Tap the arrow to enable location") : "Choose your destination")
                     .font(.headline)
             }
             if let route = pilot.track {
@@ -184,5 +214,72 @@ struct Deck: View {
         if pilot.track != nil, pilot.active != nil { pilot.paused.toggle(); return }
         if pilot.start != nil, pilot.track == nil { Task { await pilot.plan() }; return }
         Task { await pilot.perform(.set(pilot.start ?? target)) }
+    }
+}
+
+// Draw only after the developer service accepts a manual move.
+private struct Landing: View {
+    @State private var expanded = false
+    var body: some View {
+        ZStack {
+            ForEach(0..<3) { i in
+                Circle().stroke(Color.lagoon.opacity(0.85),lineWidth:2)
+                    .frame(width:42,height:42)
+                    .scaleEffect(expanded ? 3.4 : 0.85)
+                    .opacity(expanded ? 0 : 1)
+                    .animation(.easeOut(duration:1.1).delay(0.55 + Double(i)*0.19),value:expanded)
+            }
+        }.onAppear { expanded = true }.allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+private struct Flyover: View {
+    @State private var progress: CGFloat = 0
+    @State private var visible = true
+    var body: some View {
+        GeometryReader { frame in
+            if visible {
+                ZStack {
+                    RadialGradient(colors:[Color.ocean.opacity(0.98),Color.ocean.opacity(0.44)],
+                                   center:.center,startRadius:10,endRadius:380)
+                    ArcFlight(t:progress)
+                }
+                .transition(.opacity)
+                .task {
+                    withAnimation(.easeInOut(duration:1.12)) { progress = 1 }
+                    try? await Task.sleep(for:.milliseconds(1120))
+                    guard !Task.isCancelled else { return }
+                    withAnimation(.easeOut(duration:0.34)) { visible = false }
+                }
+            }
+        }
+    }
+}
+
+private struct ArcFlight: View, Animatable {
+    var t: CGFloat
+    var animatableData: CGFloat {
+        get { t }
+        set { t = newValue }
+    }
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            let at: (CGFloat) -> CGPoint = { f in
+                CGPoint(x:w * (0.12 + 0.38*f), y:h * 0.5 - sin(f * .pi) * w * 0.21)
+            }
+            Path { path in
+                path.move(to:at(0))
+                for i in 1...50 { path.addLine(to:at(CGFloat(i)/50)) }
+            }
+            .trim(from:max(0,t-0.68),to:t)
+            .stroke(Color.lagoon,style:StrokeStyle(lineWidth:2.5,lineCap:.round,dash:[2,7]))
+            .shadow(color:Color.lagoon,radius:5)
+            Owl(size:54).rotationEffect(.degrees(Double(18*cos(.pi*t))))
+                .scaleEffect(0.78 + 0.52*sin(.pi*t))
+                .shadow(color:Color.lagoon.opacity(0.6),radius:16)
+                .position(at(t))
+        }
     }
 }

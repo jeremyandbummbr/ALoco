@@ -26,7 +26,25 @@ import Network
     @Published var preparing = false
     @Published var status = "Ready to explore"
     @Published var saved = (try? JSONDecoder().decode([Place].self,from: UserDefaults.standard.data(forKey:"saved") ?? Data())) ?? []
-    @Published var camera: MapCameraPosition = .region(.init(center:.init(latitude:47.6062,longitude:-122.3321),latitudinalMeters:18000,longitudinalMeters:18000))
+    @Published var camera: MapCameraPosition = .userLocation(fallback:.automatic)
+    @Published var canLocate = false
+    @Published var flight: Place?
+    @Published var arrival: UUID?
+    func locate() {
+        if permission == .notDetermined { gps.requestWhenInUseAuthorization() }
+        else if [.denied,.restricted].contains(permission) {
+            if let url = URL(string:UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            return
+        }
+        camera = .userLocation(fallback:.automatic)
+    }
+    private func fly(to point: Place) {
+        if UIAccessibility.isReduceMotionEnabled {
+            camera = .camera(MapCamera(centerCoordinate:point.coordinate,distance:1500))
+        } else {
+            flight = Place(point.name,point.coordinate)
+        }
+    }
     @Published var background = UserDefaults.standard.bool(forKey:"background")
     var permission: CLAuthorizationStatus { gps.authorizationStatus }
     @Published var permissionNote = ""
@@ -46,7 +64,7 @@ import Network
     }
     func configureGPS() {
         UserDefaults.standard.set(background,forKey:"background")
-        if background && permission == .notDetermined { gps.requestWhenInUseAuthorization() }
+        canLocate = [.authorizedAlways,.authorizedWhenInUse].contains(permission)
         if background && active != nil && [.authorizedAlways,.authorizedWhenInUse].contains(permission) {
             gps.allowsBackgroundLocationUpdates = true
             gps.startUpdatingLocation()
@@ -64,7 +82,7 @@ import Network
         if active == nil { track = nil }
         selected = point
         if move {
-            camera = .region(.init(center:point.coordinate,latitudinalMeters:1600,longitudinalMeters:1600))
+            fly(to:point)
         }
     }
     func favorite(_ point: Place) -> Bool {
@@ -128,12 +146,21 @@ import Network
             paired = true
             status = "Pairing saved"
             Transfer.discard()
+            setupCode = ""
         } catch {
             let e = error as NSError
             failure = "\(step) (\(e.code)) · \(e.localizedDescription)"
         }
     }
     @Published var setupCode = ""
+    func prepareRefresh() {
+        guard paired, !busy, active == nil, !pendingRestore else { return }
+        do {
+            setupCode = try Transfer.publish()
+            failure = nil
+            status = "Ready for Mac refresh"
+        } catch { failure = error.localizedDescription }
+    }
     func receive() async {
         guard !busy, active == nil, !pendingRestore else { return }
         if !paired {
@@ -147,6 +174,7 @@ import Network
                     defer { busy = false }
                     try await link.accept(Transfer.receive(url))
                     Transfer.discard()
+                    setupCode = ""
                     paired = true
                     failure = nil
                     status = "Pairing saved"
@@ -155,17 +183,20 @@ import Network
                 }
             } catch { failure = "Mac setup · " + error.localizedDescription; return }
         }
-        if !paired && FileManager.default.fileExists(atPath:Vault.inbox.path) {
+        if (!paired || !setupCode.isEmpty) && FileManager.default.fileExists(atPath:Vault.inbox.path) {
             busy = true
             defer { busy = false }
             do {
                 try await link.accept(Transfer.receive(Vault.inbox))
                 Transfer.discard()
                 paired = true
+                setupCode = ""
                 failure = nil
                 status = "Pairing saved"
                 try? FileManager.default.removeItem(at:Vault.inbox)
-            } catch { failure = "Transfer failed. Reopen Pair.command with this iPhone selected." }
+            } catch {
+                failure = paired ? "Saved pairing kept. " + error.localizedDescription : "Transfer failed. Reopen Pair.command with this iPhone selected."
+            }
         }
     }
     func forget() async {
@@ -197,6 +228,10 @@ import Network
                 record(true)
                 status = "Simulation active"
                 if !automatic {
+                    if track == nil {
+                        fly(to:point)
+                        arrival = UUID()
+                    }
                     configureGPS()
                     beginLoop()
                 }
@@ -206,6 +241,7 @@ import Network
                 cancelRoute()
                 configureGPS()
                 status = "Restore accepted"
+                if canLocate { locate() }
             }
             if !automatic { UINotificationFeedbackGenerator().notificationOccurred(.success) }
         } catch {
